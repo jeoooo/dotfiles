@@ -48,7 +48,8 @@ none of these, or you aren't sure, stop and ask.
                  macOS          Linux                  Windows
 Script           ./install.sh   ./install.sh           .\install.ps1
 Preview option   --dry-run      --dry-run              -DryRun
-Obsidian option  --vault PATH   --vault PATH           -Vault PATH
+All vaults       --all-vaults   --all-vaults           -AllVaults
+One vault        --vault PATH   --vault PATH           -Vault PATH
 Install apps     Homebrew       distro's own manager   winget
 Skip             PowerShell     PowerShell profile,    Ghostty,
                  profile        LinearMouse            LinearMouse
@@ -71,8 +72,9 @@ Then use only the column for this OS:
 5. On macOS and Linux, if my shell doesn't load Oh My Posh yet, show me the line
    from the README for my shell and which file it goes in, and ask before adding
    it. On Windows, the script already sets this up.
-6. Ask if I want the Obsidian settings and for which vault. Have me close
-   Obsidian first, then run the script with its Obsidian option.
+6. Ask if I want the Obsidian settings. If so, apply them to all my vaults
+   unless I name just one: have me close Obsidian, preview with the vault option
+   above, and wait for my OK before running it for real.
 7. Give me the README steps for VS Code and Android Studio to do by hand.
 8. Run the preview again to confirm everything is unchanged, then tell me what
    you installed, what you skipped, and where the backups are.
@@ -148,21 +150,28 @@ More: [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads) ·
 | `ccstatusline` | Claude Code status line | ✅ | ✅ | ✅ | Yes |
 | `linearmouse` | [LinearMouse](https://linearmouse.app) | ✅ | – | – | Yes |
 | `powershell` | PowerShell 5.1 / 7 profile | – | – | ✅ | Yes |
-| `obsidian` | [Obsidian](https://obsidian.md) | ✅ | ✅ | ✅ | With a vault path |
+| `obsidian` | [Obsidian](https://obsidian.md) | ✅ | ✅ | ✅ | With `--all-vaults` or `--vault` |
 | `vscode` | VS Code profile | ✅ | ✅ | ✅ | No, import it |
 | `android-studio` | Android Studio | ✅ | ✅ | ✅ | No, copy it |
 
 ### Obsidian
 
-Close Obsidian, then pass the vault:
+Obsidian keeps settings per vault. Close Obsidian, then apply them to every
+vault it knows about, or to just one:
 
 ```sh
+./install.sh --all-vaults
 ./install.sh --vault "/path/to/vault"
 ```
 
 ```powershell
+.\install.ps1 -AllVaults
 .\install.ps1 -Vault "C:\path\to\vault"
 ```
+
+Vaults keep any extra plugins they have enabled and their own property types.
+Other settings in `obsidian` are replaced, with a backup. Run it again after
+creating a new vault.
 
 Plugin code and the Minimal theme aren't included. Install them from inside
 Obsidian; `obsidian/community-plugins.json` lists the plugins.

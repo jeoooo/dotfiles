@@ -8,11 +8,12 @@ config="${XDG_CONFIG_HOME:-$HOME/.config}"
 backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)-$$"
 dry=0
 vault=
+all_vaults=0
 picked=
 
 usage() {
   cat <<'USAGE'
-Usage: ./install.sh [--dry-run] [--vault PATH] [name ...]
+Usage: ./install.sh [--dry-run] [--vault PATH | --all-vaults] [name ...]
 
 Names: ghostty nvim oh-my-posh herdr ccstatusline linearmouse
 With no names, installs all of them (linearmouse on macOS only).
@@ -20,6 +21,7 @@ With no names, installs all of them (linearmouse on macOS only).
   --dry-run      show what would change without changing anything
   --vault PATH   install the Obsidian settings into this vault
                  (on its own, installs only those)
+  --all-vaults   the same, for every vault Obsidian knows about
 USAGE
 }
 
@@ -29,6 +31,7 @@ while [ $# -gt 0 ]; do
     --vault)
       [ $# -ge 2 ] || { echo "--vault needs a path" >&2; exit 2; }
       vault=$2; shift ;;
+    --all-vaults) all_vaults=1 ;;
     -h|--help) usage; exit 0 ;;
     ghostty|nvim|oh-my-posh|herdr|ccstatusline|linearmouse) picked="$picked $1" ;;
     *) echo "Unknown option or name: $1" >&2; usage >&2; exit 2 ;;
@@ -69,7 +72,7 @@ put() {
   echo "installed  $2"
 }
 
-if [ -z "$picked" ] && [ -z "$vault" ]; then
+if [ -z "$picked" ] && [ -z "$vault" ] && [ "$all_vaults" = 0 ]; then
   picked="ghostty nvim oh-my-posh herdr ccstatusline"
   if [ "$(uname)" = Darwin ]; then picked="$picked linearmouse"; fi
 fi
@@ -104,11 +107,52 @@ for name in $picked; do
   esac
 done
 
-if [ -n "$vault" ]; then
+# Enable the repo's plugins in a vault without disabling any it already has.
+put_plugins() {
+  if [ ! -s "$2" ]; then put "$1" "$2"; return; fi
+  tmp=$(mktemp)
+  { grep -o '"[^"]*"' "$2" || true; grep -o '"[^"]*"' "$1"; } | awk '
+    !seen[$0]++ { list = list (list == "" ? "" : ",\n") "  " $0 }
+    END { printf "[\n%s\n]", list }' > "$tmp"
+  chmod 644 "$tmp"
+  put "$tmp" "$2"
+  rm -f "$tmp"
+}
+
+install_vault() {
+  echo "vault      $1"
   (cd "$repo/obsidian" && find . -type f -name '*.json') | sed 's|^\./||' |
     while IFS= read -r f; do
-      put "$repo/obsidian/$f" "$vault/.obsidian/$f"
+      dest="$1/.obsidian/$f"
+      case $f in
+        community-plugins.json) put_plugins "$repo/obsidian/$f" "$dest" ;;
+        types.json)
+          # Property types belong to the vault's own notes, so never replace them.
+          if [ -e "$dest" ]; then echo "kept       $dest"; else put "$repo/obsidian/$f" "$dest"; fi ;;
+        *) put "$repo/obsidian/$f" "$dest" ;;
+      esac
     done
+}
+
+if [ -n "$vault" ]; then install_vault "$vault"; fi
+
+if [ "$all_vaults" = 1 ]; then
+  found=0
+  for list in "$HOME/Library/Application Support/obsidian/obsidian.json" \
+              "$config/obsidian/obsidian.json" \
+              "$HOME/.var/app/md.obsidian.Obsidian/config/obsidian/obsidian.json"; do
+    [ -f "$list" ] || continue
+    found=1
+    { grep -oE '"path" *: *"[^"]*"' "$list" || true; } |
+      sed -e 's/^"path" *: *"//' -e 's/"$//' -e 's/\\\\/\\/g' |
+      while IFS= read -r v; do
+        if [ -d "$v/.obsidian" ]; then install_vault "$v"; else echo "skipped    $v (not found)"; fi
+      done
+  done
+  if [ "$found" = 0 ]; then
+    echo "No Obsidian vault list found. Open Obsidian once, or use --vault PATH." >&2
+    exit 1
+  fi
 fi
 
 if [ "$dry" = 1 ]; then echo "Dry run: nothing was changed."; fi

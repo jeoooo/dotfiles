@@ -1,11 +1,12 @@
 # Windows installer. Copies configs into place; anything it replaces is moved
 # to ~\.dotfiles-backup\<timestamp>\ first.
-#   .\install.ps1 [-DryRun] [-Vault PATH] [-Only nvim,oh-my-posh,...]
-# With -Vault on its own, installs only the Obsidian settings.
+#   .\install.ps1 [-DryRun] [-Vault PATH | -AllVaults] [-Only nvim,oh-my-posh,...]
+# With -Vault or -AllVaults on its own, installs only the Obsidian settings.
 param(
     [ValidateSet('nvim', 'oh-my-posh', 'powershell', 'herdr', 'ccstatusline')]
     [string[]]$Only,
     [string]$Vault,
+    [switch]$AllVaults,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -67,7 +68,7 @@ function Install-Text($text, $dest) {
     }
 }
 
-if (-not $Only -and -not $Vault) {
+if (-not $Only -and -not $Vault -and -not $AllVaults) {
     $Only = 'nvim', 'oh-my-posh', 'powershell', 'herdr', 'ccstatusline'
 }
 
@@ -98,11 +99,51 @@ foreach ($name in $Only) {
     }
 }
 
-if ($Vault) {
+# Enable the repo's plugins in a vault without disabling any it already has.
+function Install-Plugins($source, $dest) {
+    if (-not (Test-Path -LiteralPath $dest)) {
+        Install-Config $source $dest
+        return
+    }
+    $have = ConvertFrom-Json ([System.IO.File]::ReadAllText($dest))
+    $want = ConvertFrom-Json ([System.IO.File]::ReadAllText($source))
+    $all = @($have) + @($want) | Where-Object { $_ } | Select-Object -Unique
+    $lines = $all | ForEach-Object { '  "{0}"' -f $_ }
+    Install-Text ("[`n" + ($lines -join ",`n") + "`n]") $dest
+}
+
+function Install-Vault($path) {
+    Write-Host "vault      $path"
     $source = (Get-Item -LiteralPath (Join-Path $repo 'obsidian')).FullName
-    Get-ChildItem -LiteralPath $source -Recurse -File -Filter *.json | ForEach-Object {
-        $rel = $_.FullName.Substring($source.Length + 1)
-        Install-Config $_.FullName (Join-Path (Join-Path $Vault '.obsidian') $rel)
+    foreach ($file in Get-ChildItem -LiteralPath $source -Recurse -File -Filter *.json) {
+        $rel = $file.FullName.Substring($source.Length + 1)
+        $dest = Join-Path (Join-Path $path '.obsidian') $rel
+        if ($rel -eq 'community-plugins.json') {
+            Install-Plugins $file.FullName $dest
+        } elseif ($rel -eq 'types.json' -and (Test-Path -LiteralPath $dest)) {
+            # Property types belong to the vault's own notes, so never replace them.
+            Write-Host "kept       $dest"
+        } else {
+            Install-Config $file.FullName $dest
+        }
+    }
+}
+
+if ($Vault) { Install-Vault $Vault }
+
+if ($AllVaults) {
+    $list = Join-Path $env:APPDATA 'obsidian\obsidian.json'
+    if (-not (Test-Path -LiteralPath $list)) {
+        throw 'No Obsidian vault list found. Open Obsidian once, or use -Vault PATH.'
+    }
+    $known = (ConvertFrom-Json ([System.IO.File]::ReadAllText($list))).vaults
+    foreach ($entry in $known.PSObject.Properties) {
+        $path = $entry.Value.path
+        if (Test-Path -LiteralPath (Join-Path $path '.obsidian') -PathType Container) {
+            Install-Vault $path
+        } else {
+            Write-Host "skipped    $path (not found)"
+        }
     }
 }
 
