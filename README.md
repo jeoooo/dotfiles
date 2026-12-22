@@ -30,6 +30,37 @@ Configs are copied, not linked, so later edits don't sync back to this repo.
 Anything replaced is moved to `~/.dotfiles-backup/<timestamp>/` first. The
 scripts install configs only, not the apps themselves.
 
+## Install with an AI agent (macOS)
+
+Paste this into Claude Code, or any AI agent that can run terminal commands on
+your Mac:
+
+```text
+Set up this Mac with my dotfiles from https://github.com/jeoooo/dotfiles
+
+1. Clone the repo to ~/dotfiles. If it's already there, pull the latest instead,
+   and stop and tell me if it has uncommitted changes.
+2. Read README.md and install.sh before running anything.
+3. Check which of these are missing: Ghostty, Neovim, Oh My Posh, herdr,
+   ccstatusline, LinearMouse, and the Meslo and JetBrainsMono Nerd Fonts. List
+   them and ask which ones I want. Install those with Homebrew where possible,
+   otherwise from the official links in the README.
+4. Run ./install.sh --dry-run, tell me what would be created or replaced, and
+   wait for my OK before running ./install.sh.
+5. If ~/.zshrc doesn't load Oh My Posh, show me the line from the README and ask
+   before adding it.
+6. Ask if I want the Obsidian settings and for which vault. Have me close
+   Obsidian first, then run ./install.sh --vault "<path>".
+7. Give me the README steps for VS Code and Android Studio to do by hand.
+8. Run ./install.sh --dry-run again to confirm everything is unchanged, then
+   tell me what you installed, what you skipped, and where the backups are.
+
+Don't delete anything, don't use sudo without asking, and don't commit or push.
+```
+
+The agent uses the same `install.sh`, so anything it replaces is backed up to
+`~/.dotfiles-backup/`. Review each command before you approve it.
+
 ## PowerShell versions
 
 Windows comes with Windows PowerShell 5.1. PowerShell 7 is a separate install
