@@ -19,6 +19,7 @@ cd ~/dotfiles
 ./install.sh --wire         # also add the zsh, Oh My Posh and ccstatusline lines
                             # to ~/.zshrc and ~/.claude/settings.json (backed up)
 ./install.sh android-studio # Android Studio settings (close it first)
+./install.sh --verbose      # also list the files that are already up to date
 ```
 
 Names: `ghostty`, `zsh`, `nvim`, `oh-my-posh`, `herdr`, `ccstatusline`,
@@ -33,9 +34,15 @@ cd $HOME\dotfiles
 .\install.ps1                    # terminal and editor configs
 .\install.ps1 -Only nvim,herdr   # or only some of them
 .\install.ps1 -AllVaults         # Obsidian settings, plugins and theme
+.\install.ps1 -Check             # list missing apps and fonts (installs nothing)
+.\install.ps1 -Wire              # also add the ccstatusline statusLine to
+                                 # ~\.claude\settings.json (backed up)
+.\install.ps1 -Only android-studio   # Android Studio settings (close it first)
+.\install.ps1 -ShowUnchanged     # also list the files that are already up to date
 ```
 
-Names: `nvim`, `oh-my-posh`, `powershell`, `herdr`, `ccstatusline`.
+Names: `nvim`, `oh-my-posh`, `powershell`, `herdr`, `ccstatusline`, and
+`android-studio`, which you have to name.
 
 `install.ps1` has not been tested on Windows yet, so start with `-DryRun`.
 
@@ -44,13 +51,22 @@ Some things need extra steps:
 - **Obsidian:** open your vaults once, then close Obsidian before installing. Add
   `--dry-run` or `-DryRun` to preview. See [Obsidian](#obsidian).
 - **zsh and Oh My Posh on macOS and Linux:** add a line for each to your shell
-  config. See [zsh](#zsh) and [Oh My Posh](#oh-my-posh-on-macos--linux).
-- **VS Code and Android Studio:** the scripts don't install these. See
-  [VS Code](#vs-code) and [Android Studio](#android-studio).
+  config, or add `--wire` to have the script add them (backed up first). See
+  [zsh](#zsh) and [Oh My Posh](#oh-my-posh-on-macos--linux).
+- **ccstatusline:** the config only sets how the status line looks. Claude Code
+  needs a `statusLine` entry in `~/.claude/settings.json`, which `--wire` (`-Wire`
+  on Windows) adds.
+- **Android Studio:** `./install.sh android-studio` (`.\install.ps1 -Only
+  android-studio` on Windows) installs its settings. Or see
+  [Android Studio](#android-studio).
+- **VS Code:** the scripts don't install it. See [VS Code](#vs-code).
 
 Configs are copied, not linked, so later edits don't sync back to this repo.
 Anything replaced is moved to `~/.dotfiles-backup/<timestamp>/` first. The
 scripts install configs and Obsidian plugins, not the apps themselves.
+
+Each real run ends with a summary and saves `install.log` in that backup folder.
+It lists what changed and where every replaced file went.
 
 ## Install with an AI agent
 
@@ -81,7 +97,8 @@ Then use only the column for this OS:
 1. Clone the repo to "dotfiles" in my home folder. If it's already there, pull
    the latest instead, and stop and tell me if it has uncommitted changes.
 2. Read README.md and this OS's install script before running anything.
-3. Check which of these are missing, leaving out the ones to skip: Ghostty,
+3. Check which of these are missing (run ./install.sh --check, or
+   .\install.ps1 -Check on Windows), leaving out the ones to skip: Ghostty,
    Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, Obsidian, the zsh
    plugins zsh-autosuggestions and zsh-syntax-highlighting (if I use zsh), and
    the Meslo and JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install
@@ -96,8 +113,10 @@ Then use only the column for this OS:
    5.1 and 7, offer to run the script in each.
 5. On macOS and Linux, if my shell doesn't load Oh My Posh or the zsh file from
    step 4 yet, show me the lines from the README for my shell and which file they
-   go in, and ask before adding them. The zsh file goes last. On Windows, the
-   script already sets this up.
+   go in, and ask before adding them (./install.sh --wire does it, with a
+   backup). The zsh file goes last. If I chose ccstatusline, check that
+   ~/.claude/settings.json has a statusLine and offer to add it the same way
+   (-Wire on Windows). On Windows, the script already sets up the shell.
 6. If I have or chose Obsidian, ask if I want its settings, and whether to
    download the missing plugins and theme too (--no-plugins, or -NoPlugins on
    Windows, skips them). If yes:
@@ -107,7 +126,9 @@ Then use only the column for this OS:
    c. Preview for all my vaults, unless I name just one. Tell me what would be
       replaced and downloaded in each, and wait for my OK before running it.
    d. Remind me to allow community plugins the first time I open each vault.
-7. Give me the README steps for VS Code and Android Studio to do by hand.
+7. Give me the README steps for VS Code to do by hand. For Android Studio, offer
+   the script's android-studio option (-Only android-studio on Windows), with a
+   preview first and Android Studio closed.
 8. Run the same previews again, including the Obsidian one if I used it, to
    confirm nothing is left to change. Then tell me what you installed, what you
    skipped, and where the backups are.
@@ -145,7 +166,9 @@ Then, still without changing any files:
    commits, and anything new on GitHub.
 4. Compare my installed configs with the repo, including my Obsidian vaults. For
    each difference, show me what changed and which side looks newer, using the
-   content and git history as well as file dates. If you can't tell, say so.
+   content and git history as well as file dates. If you can't tell, say so. Also
+   run the script's check option (--check, or -Check on Windows), preview
+   android-studio, and tell me what's missing or not wired up.
 5. Ask what I want for each one: install the repo's version here, save this
    computer's version to the repo, or leave it alone.
 
@@ -219,8 +242,10 @@ details before you commit. In particular:
 - **VS Code:** export the profile again from the Profiles editor and replace
   `vscode/jeooo.code-profile`. Leave out **UI State**, which includes chat history.
 - **Android Studio:** zip only the settings folders already in
-  `android-studio.zip` (`options`, `codestyles`, `colors`, `inspection`). A full
-  export includes your account email and project paths.
+  `android-studio.zip` (`options`, `codestyles`, `colors`, `inspection`), and keep
+  the empty `IntelliJ IDEA Global Settings` file at its root, which Android
+  Studio's import looks for. A full export includes your account email and
+  project paths.
 - **zsh:** keep private settings in `~/.zshrc`, which isn't in this repo.
 
 ### Update apps and plugins
@@ -245,7 +270,8 @@ To add a plugin, add a line there and its ID to `obsidian/community-plugins.json
 ### Undo an update
 
 Copy the old file back from `~/.dotfiles-backup/<timestamp>/`, which keeps the
-full original path. To go back to an older version in the repo, use `git log` and
+full original path. The `install.log` in that folder lists each file the run
+replaced and where the old copy went. To go back to an older version in the repo, use `git log` and
 `git revert`.
 
 ## PowerShell versions
@@ -313,7 +339,7 @@ More: [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads) ·
 | `powershell` | PowerShell 5.1 / 7 profile | – | – | ✅ | Yes |
 | `obsidian` | [Obsidian](https://obsidian.md) | ✅ | ✅ | ✅ | With `--all-vaults` or `--vault` |
 | `vscode` | VS Code profile | ✅ | ✅ | ✅ | No, import it |
-| `android-studio.zip` | Android Studio | ✅ | ✅ | ✅ | No, import it |
+| `android-studio.zip` | Android Studio | ✅ | ✅ | ✅ | With `android-studio`, or import it |
 
 ### zsh
 
@@ -329,7 +355,8 @@ On macOS, install them with Homebrew. On Linux, use your package manager:
 brew install zsh-autosuggestions zsh-syntax-highlighting
 ```
 
-The installer doesn't change `~/.zshrc`. Add this at the end of it:
+`./install.sh --wire zsh` adds this line to `~/.zshrc`, backing it up first. To do
+it yourself, add it at the end:
 
 ```sh
 source "$HOME/.config/zsh/dotfiles.zsh"
@@ -380,9 +407,9 @@ pick `android-studio.zip`. Or unzip it and copy the folders into its
 with Android Studio closed. Back up that directory first. `installed.txt` inside
 the zip lists the plugins.
 
-On macOS and Linux, `./install.sh android-studio` does the copy for you. It
-previews with `--dry-run`, backs up what it replaces and refuses to run while
-Android Studio is open. Install the plugins from inside Android Studio.
+`./install.sh android-studio` (`.\install.ps1 -Only android-studio` on Windows)
+does the copy for you. It previews with `--dry-run`, backs up what it replaces
+and refuses to run while Android Studio is open. Install the plugins from inside Android Studio.
 
 ### Oh My Posh on macOS / Linux
 

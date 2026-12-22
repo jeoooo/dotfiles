@@ -12,11 +12,17 @@ all_vaults=0
 plugins=1
 check=0
 wire=0
+verbose=0
 picked=
+cache=
+cmdline="$*"
+# Every action is recorded here, so the summary and log work even from subshells.
+events=$(mktemp)
+trap 'rm -f "$events"; if [ -n "$cache" ]; then rm -rf "$cache"; fi' EXIT
 
 usage() {
   cat <<'USAGE'
-Usage: ./install.sh [--dry-run] [--wire] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
+Usage: ./install.sh [--dry-run] [--wire] [--verbose] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
        ./install.sh --check
 
 Names: ghostty zsh nvim oh-my-posh herdr ccstatusline linearmouse android-studio
@@ -31,10 +37,14 @@ newest Android Studio config folder; close Android Studio first.
                  ~/.claude/settings.json (ccstatusline), backing each up first.
                  Without it, you only get a note.
   --dry-run      show what would change without changing anything
+  --verbose      also list the files that are already up to date
   --vault PATH   install the Obsidian settings into this vault
                  (on its own, installs only those)
   --all-vaults   the same, for every vault Obsidian knows about
   --no-plugins   don't download missing Obsidian plugins and themes
+
+A real run ends with a summary and saves a log of what it did, with where every
+replaced file went, to install.log in its backup folder.
 USAGE
 }
 
@@ -48,6 +58,7 @@ while [ $# -gt 0 ]; do
     --no-plugins) plugins=0 ;;
     --check) check=1 ;;
     --wire) wire=1 ;;
+    --verbose) verbose=1 ;;
     -h|--help) usage; exit 0 ;;
     ghostty|zsh|nvim|oh-my-posh|herdr|ccstatusline|linearmouse|android-studio) picked="$picked $1" ;;
     *) echo "Unknown option or name: $1" >&2; usage >&2; exit 2 ;;
@@ -63,29 +74,54 @@ if [ -n "$vault" ]; then
   vault=$(CDPATH= cd -- "$vault" && pwd)
 fi
 
+# tilde PATH: print PATH with the home folder shortened to ~.
+tilde() {
+  case $1 in
+    "$HOME"/*) printf '~%s' "${1#"$HOME"}" ;;
+    *) printf '%s' "$1" ;;
+  esac
+}
+
+# say KIND TEXT [LOGTEXT]: print one line and record it. KIND picks the prefix.
+# "backup" and (unless --verbose) "unchanged" are recorded but not printed.
+say() {
+  _kind=$1; _text=$2; _log=${3:-$2}
+  printf '%s\t%s\n' "$_kind" "$_log" >> "$events"
+  _label=$(printf '%s' "$_kind" | tr '_' ' ')
+  case $_kind in
+    backup) ;;
+    unchanged) if [ "$verbose" = 1 ]; then printf '%-14s %s\n' "$_label" "$_text"; fi ;;
+    note) printf 'note: %s\n' "$_text" ;;
+    hint) printf '  %s\n' "$_text" ;;
+    warn) printf 'warn: %s\n' "$_text" >&2 ;;
+    failed) printf 'FAILED: %s\n' "$_text" >&2 ;;
+    error) printf 'error: %s\n' "$_text" >&2 ;;
+    *) printf '%-14s %s\n' "$_label" "$_text" ;;
+  esac
+}
+
 # put SOURCE DEST: copy a file or folder, backing up whatever is at DEST.
 put() {
+  _dest=$(tilde "$2")
   if [ -e "$2" ] && diff -rq -x .git "$1" "$2" >/dev/null 2>&1; then
-    echo "unchanged  $2"
+    say unchanged "$_dest"
     return
   fi
   if [ "$dry" = 1 ]; then
-    if [ -e "$2" ] || [ -L "$2" ]; then
-      echo "would replace  $2"
-    else
-      echo "would create   $2"
-    fi
+    if [ -e "$2" ] || [ -L "$2" ]; then say would_replace "$_dest"; else say would_create "$_dest"; fi
     return
   fi
+  _had=0
   if [ -e "$2" ] || [ -L "$2" ]; then
     saved="$backup/${2#/}"
     mkdir -p "$(dirname "$saved")"
     mv "$2" "$saved"
-    echo "backed up  $2 -> $saved"
+    _had=1
+    say backup "" "$_dest -> $(tilde "$saved")"
   fi
   mkdir -p "$(dirname "$2")"
   cp -R "$1" "$2"
-  echo "installed  $2"
+  if [ "$_had" = 1 ]; then say replaced "$_dest"; else say installed "$_dest"; fi
 }
 
 # backup_file FILE: copy FILE into the backup folder (it stays in place).
@@ -96,41 +132,41 @@ backup_file() {
   if [ -e "$saved" ]; then return 0; fi
   mkdir -p "$(dirname "$saved")"
   cp -p "$1" "$saved"
-  echo "backed up  $1 -> $saved"
+  say backup "" "$(tilde "$1") -> $(tilde "$saved")"
 }
 
 # add_line FILE PATTERN LINE: append LINE to FILE unless PATTERN is already in it.
 add_line() {
-  if grep -qsF -e "$2" "$1"; then echo "unchanged  $1 (already has it)"; return; fi
-  if [ "$dry" = 1 ]; then echo "would add to $1: $3"; return; fi
+  _file=$(tilde "$1")
+  if grep -qsF -e "$2" "$1"; then say unchanged "$_file (already has it)"; return; fi
+  if [ "$dry" = 1 ]; then say would_add "to $_file: $3"; return; fi
   backup_file "$1"
   if [ -s "$1" ] && [ -n "$(tail -c1 "$1")" ]; then echo >> "$1"; fi
   printf '%s\n' "$3" >> "$1"
-  echo "added      to $1: $3"
+  say added "to $_file: $3"
 }
 
 # wire_statusline: point Claude Code at ccstatusline, keeping its other settings.
 wire_statusline() {
   f="$HOME/.claude/settings.json"
   if [ -e "$f" ] && grep -q '"statusLine"' "$f"; then
-    echo "unchanged  $f (statusLine already set)"
+    say unchanged "$(tilde "$f") (statusLine already set)"
     return
   fi
   if [ "$wire" = 0 ]; then
-    echo "note: Claude Code isn't set to use ccstatusline yet. Run again with --wire to"
-    echo "      add a statusLine entry to $f (backed up first)."
+    say note "Claude Code isn't set to use ccstatusline yet. Run again with --wire to add a statusLine entry to $(tilde "$f") (backed up first)."
     return
   fi
   if ! command -v ccstatusline >/dev/null 2>&1; then
-    echo "note: ccstatusline isn't installed, so $f was not changed (npm install -g ccstatusline)"
+    say warn "ccstatusline isn't installed, so $(tilde "$f") was not changed (npm install -g ccstatusline)"
     return
   fi
   if ! command -v python3 >/dev/null 2>&1; then
-    echo "note: python3 is needed to edit $f. Add this entry yourself:"
-    echo '  "statusLine": {"type": "command", "command": "ccstatusline"}'
+    say warn "python3 is needed to edit $(tilde "$f"). Add this entry yourself:"
+    say hint '"statusLine": {"type": "command", "command": "ccstatusline"}'
     return
   fi
-  if [ "$dry" = 1 ]; then echo "would add statusLine to $f"; return; fi
+  if [ "$dry" = 1 ]; then say would_add "statusLine to $(tilde "$f")"; return; fi
   backup_file "$f"
   python3 -I - "$f" <<'PY'
 import json, os, sys
@@ -141,7 +177,7 @@ os.makedirs(os.path.dirname(p), exist_ok=True)
 json.dump(d, open(p, "w"), indent=2)
 open(p, "a").write("\n")
 PY
-  echo "added      statusLine to $f"
+  say added "statusLine to $(tilde "$f")"
 }
 
 # android_dir: print the newest Android Studio config folder, if any.
@@ -216,6 +252,46 @@ check_apps() {
   else echo "missing  Claude Code has no statusLine   -> ./install.sh --wire ccstatusline"; fi
 }
 
+# count KIND: how many times KIND was recorded.
+count() {
+  awk -F'\t' -v k="$1" '$1 == k { n++ } END { print n + 0 }' "$events"
+}
+
+# finish: print the summary and, after a real run that changed something, save the log.
+finish() {
+  parts=
+  part() {
+    _n=$(count "$1")
+    if [ "$_n" -gt 0 ]; then parts="$parts${parts:+, }$_n $2"; fi
+  }
+  echo
+  if [ "$dry" = 1 ]; then
+    part would_create "to create"; part would_replace "to replace"
+    part would_add "to add"; part would_download "to download"
+    part unchanged "unchanged"
+    echo "Dry run: ${parts:-nothing to do}. Nothing was changed."
+    return 0
+  fi
+  part installed installed; part replaced replaced; part added added
+  part downloaded downloaded; part kept kept; part skipped skipped
+  part unchanged "unchanged (--verbose lists them)"; part failed failed
+  echo "Done: ${parts:-nothing to do}."
+  if [ "$(count installed)" -gt 0 ] || [ "$(count replaced)" -gt 0 ] ||
+     [ "$(count added)" -gt 0 ] || [ "$(count downloaded)" -gt 0 ]; then
+    mkdir -p "$backup"
+    {
+      echo "dotfiles install log"
+      echo "date:    $(date '+%Y-%m-%d %H:%M:%S')"
+      echo "command: ./install.sh $cmdline"
+      echo "repo:    $(tilde "$repo")"
+      echo
+      awk -F'\t' '{ gsub("_", " ", $1); printf "%-14s %s\n", $1, $2 }' "$events"
+    } > "$backup/install.log"
+    if [ "$(count backup)" -gt 0 ]; then echo "Backups: $(tilde "$backup")"; fi
+    echo "Log:     $(tilde "$backup")/install.log"
+  fi
+}
+
 if [ "$check" = 1 ]; then check_apps; exit 0; fi
 
 if [ -z "$picked" ] && [ -z "$vault" ] && [ "$all_vaults" = 0 ]; then
@@ -231,7 +307,7 @@ for name in $picked; do
       old="$HOME/Library/Application Support/com.mitchellh.ghostty"
       for f in "$old/config" "$old/config.ghostty"; do
         if [ -e "$f" ]; then
-          echo "note: Ghostty may also load $f, which can override this config"
+          say note "Ghostty may also load $(tilde "$f"), which can override this config"
         fi
       done ;;
     zsh)
@@ -239,8 +315,8 @@ for name in $picked; do
       if [ "$wire" = 1 ]; then
         add_line "$HOME/.zshrc" 'zsh/dotfiles.zsh' 'source "$HOME/.config/zsh/dotfiles.zsh"'
       elif ! grep -qs 'zsh/dotfiles.zsh' "$HOME/.zshrc"; then
-        echo "note: to load it, add this at the end of ~/.zshrc (or run again with --wire):"
-        echo '  source "$HOME/.config/zsh/dotfiles.zsh"'
+        say note "to load it, add this at the end of ~/.zshrc (or run again with --wire):"
+        say hint 'source "$HOME/.config/zsh/dotfiles.zsh"'
       fi ;;
     nvim) put "$repo/nvim" "$config/nvim" ;;
     oh-my-posh)
@@ -250,8 +326,8 @@ for name in $picked; do
       elif [ "$wire" = 1 ]; then
         add_line "$HOME/.zshrc" 'oh-my-posh init' 'eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"'
       else
-        echo "note: add this to ~/.zshrc (for bash, use 'init bash' in ~/.bashrc), or run again with --wire:"
-        echo '  eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"'
+        say note "add this to ~/.zshrc (for bash, use 'init bash' in ~/.bashrc), or run again with --wire:"
+        say hint 'eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"'
       fi ;;
     herdr) put "$repo/herdr/config.toml" "$config/herdr/config.toml" ;;
     ccstatusline)
@@ -261,33 +337,33 @@ for name in $picked; do
       zip="$repo/android-studio.zip"
       dir=$(android_dir)
       if [ -z "$dir" ]; then
-        echo "No Android Studio config folder found. Open Android Studio once, then close it." >&2
+        say error "No Android Studio config folder found. Open Android Studio once, then close it."
         exit 1
       fi
       if ! command -v unzip >/dev/null 2>&1; then
-        echo "unzip is needed to read android-studio.zip" >&2
+        say error "unzip is needed to read android-studio.zip"
         exit 1
       fi
       if [ "$dry" = 0 ] && pgrep -f 'Android Studio.app/Contents/MacOS/studio|android-studio/bin/studio' >/dev/null 2>&1; then
-        echo "Close Android Studio completely first, or it may overwrite these settings." >&2
+        say error "Close Android Studio completely first, or it may overwrite these settings."
         exit 1
       fi
-      echo "config     $dir"
+      say config "$(tilde "$dir")"
       as_tmp=$(mktemp -d)
       unzip -q "$zip" -d "$as_tmp"
       (cd "$as_tmp" && find . -type f ! -name 'IntelliJ IDEA Global Settings' \
           ! -name installed.txt ! -name .DS_Store) | sed 's|^\./||' |
         while IFS= read -r f; do put "$as_tmp/$f" "$dir/$f"; done
       if [ -f "$as_tmp/installed.txt" ]; then
-        echo "note: install these plugins from inside Android Studio:"
-        awk '{ print "  " $0 }' "$as_tmp/installed.txt"
+        say note "install these plugins from inside Android Studio:"
+        while IFS= read -r p || [ -n "$p" ]; do say hint "$p"; done < "$as_tmp/installed.txt"
       fi
       rm -rf "$as_tmp" ;;
     linearmouse)
       if [ "$(uname)" = Darwin ]; then
         put "$repo/linearmouse/linearmouse.json" "$HOME/.config/linearmouse/linearmouse.json"
       else
-        echo "skipped    linearmouse (macOS only)"
+        say skipped "linearmouse (macOS only)"
       fi ;;
   esac
 done
@@ -323,9 +399,9 @@ download() {
   mkdir "$part"
   if [ "$(fetch "$url/$main" "$part/$main")" != 200 ] ||
      [ "$(fetch "$url/manifest.json" "$part/manifest.json")" != 200 ]; then
-    echo "FAILED     $2 $4 (could not download from $url)" >&2
+    say failed "$2 $4 (could not download from $url)"
   elif [ "$(sha256 "$part/$main")" != "$5" ]; then
-    echo "FAILED     $2 $4 (checksum mismatch, not installed)" >&2
+    say failed "$2 $4 (checksum mismatch, not installed)"
   else
     status=404
     # Not every plugin has a stylesheet.
@@ -334,7 +410,7 @@ download() {
       200) mv "$part" "$cache/$2"; return 0 ;;
       404) rm -f "$part/styles.css"; mv "$part" "$cache/$2"; return 0 ;;
     esac
-    echo "FAILED     $2 $4 (could not download styles.css)" >&2
+    say failed "$2 $4 (could not download styles.css)"
   fi
   : > "$cache/$2.failed"
   return 1
@@ -349,17 +425,17 @@ install_plugins() {
       *) continue ;;
     esac
     if [ -e "$dest/$main" ]; then continue; fi
-    if [ "$dry" = 1 ]; then echo "would download $id $version"; continue; fi
+    if [ "$dry" = 1 ]; then say would_download "$id $version"; continue; fi
     if download "$kind" "$id" "$source" "$version" "$sum"; then
       mkdir -p "$dest"
       cp "$cache/$id"/* "$dest/"
-      echo "downloaded $id $version"
+      say downloaded "$id $version"
     fi
   done < "$repo/obsidian/downloads.txt"
 }
 
 install_vault() {
-  echo "vault      $1"
+  say vault "$(tilde "$1")"
   (cd "$repo/obsidian" && find . -type f -name '*.json') | sed 's|^\./||' |
     while IFS= read -r f; do
       dest="$1/.obsidian/$f"
@@ -367,7 +443,7 @@ install_vault() {
         community-plugins.json) put_plugins "$repo/obsidian/$f" "$dest" ;;
         types.json)
           # Property types belong to the vault's own notes, so never replace them.
-          if [ -e "$dest" ]; then echo "kept       $dest"; else put "$repo/obsidian/$f" "$dest"; fi ;;
+          if [ -e "$dest" ]; then say kept "$(tilde "$dest")"; else put "$repo/obsidian/$f" "$dest"; fi ;;
         *) put "$repo/obsidian/$f" "$dest" ;;
       esac
     done
@@ -375,7 +451,6 @@ install_vault() {
 }
 
 cache=$(mktemp -d)
-trap 'rm -rf "$cache"' EXIT
 
 if [ -n "$vault" ]; then install_vault "$vault"; fi
 
@@ -389,17 +464,18 @@ if [ "$all_vaults" = 1 ]; then
     { grep -oE '"path" *: *"[^"]*"' "$list" || true; } |
       sed -e 's/^"path" *: *"//' -e 's/"$//' -e 's/\\\\/\\/g' |
       while IFS= read -r v; do
-        if [ -d "$v/.obsidian" ]; then install_vault "$v"; else echo "skipped    $v (not found)"; fi
+        if [ -d "$v/.obsidian" ]; then install_vault "$v"; else say skipped "$(tilde "$v") (not found)"; fi
       done
   done
   if [ "$found" = 0 ]; then
-    echo "No Obsidian vault list found. Open Obsidian once, or use --vault PATH." >&2
+    say error "No Obsidian vault list found. Open Obsidian once, or use --vault PATH."
     exit 1
   fi
 fi
 
 if ls "$cache"/*.failed >/dev/null 2>&1; then
-  echo "Some downloads failed. Run this again, or install those from inside Obsidian." >&2
+  say warn "Some downloads failed. Run this again, or install those from inside Obsidian."
+  finish
   exit 1
 fi
-if [ "$dry" = 1 ]; then echo "Dry run: nothing was changed."; fi
+finish
