@@ -9,11 +9,12 @@ backup="$HOME/.dotfiles-backup/$(date +%Y%m%d-%H%M%S)-$$"
 dry=0
 vault=
 all_vaults=0
+plugins=1
 picked=
 
 usage() {
   cat <<'USAGE'
-Usage: ./install.sh [--dry-run] [--vault PATH | --all-vaults] [name ...]
+Usage: ./install.sh [--dry-run] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
 
 Names: ghostty nvim oh-my-posh herdr ccstatusline linearmouse
 With no names, installs all of them (linearmouse on macOS only).
@@ -22,6 +23,7 @@ With no names, installs all of them (linearmouse on macOS only).
   --vault PATH   install the Obsidian settings into this vault
                  (on its own, installs only those)
   --all-vaults   the same, for every vault Obsidian knows about
+  --no-plugins   don't download missing Obsidian plugins and themes
 USAGE
 }
 
@@ -32,6 +34,7 @@ while [ $# -gt 0 ]; do
       [ $# -ge 2 ] || { echo "--vault needs a path" >&2; exit 2; }
       vault=$2; shift ;;
     --all-vaults) all_vaults=1 ;;
+    --no-plugins) plugins=0 ;;
     -h|--help) usage; exit 0 ;;
     ghostty|nvim|oh-my-posh|herdr|ccstatusline|linearmouse) picked="$picked $1" ;;
     *) echo "Unknown option or name: $1" >&2; usage >&2; exit 2 ;;
@@ -119,6 +122,60 @@ put_plugins() {
   rm -f "$tmp"
 }
 
+sha256() {
+  if command -v sha256sum >/dev/null 2>&1; then sha256sum "$1"; else shasum -a 256 "$1"; fi | cut -d' ' -f1
+}
+
+# fetch URL FILE: download, printing the HTTP status.
+fetch() {
+  curl -sL --retry 2 --connect-timeout 10 --max-time 120 -o "$2" -w '%{http_code}' "$1" || true
+}
+
+# download KIND ID REPO VERSION SHA256: fetch a release into $cache/ID once per run.
+download() {
+  [ ! -d "$cache/$2" ] || return 0
+  [ ! -e "$cache/$2.failed" ] || return 1
+  url="https://github.com/$3/releases/download/$4"
+  part="$cache/$2.part"
+  case $1 in theme) main=theme.css ;; *) main=main.js ;; esac
+  mkdir "$part"
+  if [ "$(fetch "$url/$main" "$part/$main")" != 200 ] ||
+     [ "$(fetch "$url/manifest.json" "$part/manifest.json")" != 200 ]; then
+    echo "FAILED     $2 $4 (could not download from $url)" >&2
+  elif [ "$(sha256 "$part/$main")" != "$5" ]; then
+    echo "FAILED     $2 $4 (checksum mismatch, not installed)" >&2
+  else
+    status=404
+    # Not every plugin has a stylesheet.
+    if [ "$1" = plugin ]; then status=$(fetch "$url/styles.css" "$part/styles.css"); fi
+    case $status in
+      200) mv "$part" "$cache/$2"; return 0 ;;
+      404) rm -f "$part/styles.css"; mv "$part" "$cache/$2"; return 0 ;;
+    esac
+    echo "FAILED     $2 $4 (could not download styles.css)" >&2
+  fi
+  : > "$cache/$2.failed"
+  return 1
+}
+
+# Download the plugins and themes a vault is missing. Never touches installed ones.
+install_plugins() {
+  while read -r kind id source version sum; do
+    case $kind in
+      plugin) dest="$1/.obsidian/plugins/$id"; main=main.js ;;
+      theme) dest="$1/.obsidian/themes/$id"; main=theme.css ;;
+      *) continue ;;
+    esac
+    if [ -e "$dest/$main" ]; then continue; fi
+    if [ "$dry" = 1 ]; then echo "would download $id $version"; continue; fi
+    if download "$kind" "$id" "$source" "$version" "$sum"; then
+      mkdir -p "$dest"
+      cp "$cache/$id"/* "$dest/"
+      echo "downloaded $id $version"
+    fi
+  done < "$repo/obsidian/downloads.txt"
+}
+
 install_vault() {
   echo "vault      $1"
   (cd "$repo/obsidian" && find . -type f -name '*.json') | sed 's|^\./||' |
@@ -132,7 +189,11 @@ install_vault() {
         *) put "$repo/obsidian/$f" "$dest" ;;
       esac
     done
+  if [ "$plugins" = 1 ]; then install_plugins "$1"; fi
 }
+
+cache=$(mktemp -d)
+trap 'rm -rf "$cache"' EXIT
 
 if [ -n "$vault" ]; then install_vault "$vault"; fi
 
@@ -155,4 +216,8 @@ if [ "$all_vaults" = 1 ]; then
   fi
 fi
 
+if ls "$cache"/*.failed >/dev/null 2>&1; then
+  echo "Some downloads failed. Run this again, or install those from inside Obsidian." >&2
+  exit 1
+fi
 if [ "$dry" = 1 ]; then echo "Dry run: nothing was changed."; fi

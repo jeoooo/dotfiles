@@ -28,7 +28,7 @@ cd $HOME\dotfiles
 
 Configs are copied, not linked, so later edits don't sync back to this repo.
 Anything replaced is moved to `~/.dotfiles-backup/<timestamp>/` first. The
-scripts install configs only, not the apps themselves.
+scripts install configs and Obsidian plugins, not the apps themselves.
 
 ## Install with an AI agent
 
@@ -74,7 +74,8 @@ Then use only the column for this OS:
    it. On Windows, the script already sets this up.
 6. Ask if I want the Obsidian settings. If so, apply them to all my vaults
    unless I name just one: have me close Obsidian, preview with the vault option
-   above, and wait for my OK before running it for real.
+   above, and wait for my OK before running it for real. It also downloads
+   missing Obsidian plugins, so tell me which ones.
 7. Give me the README steps for VS Code and Android Studio to do by hand.
 8. Run the preview again to confirm everything is unchanged, then tell me what
    you installed, what you skipped, and where the backups are.
@@ -173,8 +174,14 @@ Vaults keep any extra plugins they have enabled and their own property types.
 Other settings in `obsidian` are replaced, with a backup. Run it again after
 creating a new vault.
 
-Plugin code and the Minimal theme aren't included. Install them from inside
-Obsidian; `obsidian/community-plugins.json` lists the plugins.
+Plugins and the Minimal theme are downloaded from their GitHub releases if a
+vault doesn't have them. `obsidian/downloads.txt` pins each version and its
+checksum. Plugins you already have aren't touched; update them from inside
+Obsidian. To skip the downloads, add `--no-plugins` (`-NoPlugins` on Windows).
+
+The first time you open a vault, Obsidian may ask you to allow community
+plugins. All the listed plugins are enabled, including Tray, which opens Obsidian
+at login and keeps it running in the background.
 
 ### VS Code
 

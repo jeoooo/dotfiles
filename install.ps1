@@ -1,12 +1,14 @@
 # Windows installer. Copies configs into place; anything it replaces is moved
 # to ~\.dotfiles-backup\<timestamp>\ first.
-#   .\install.ps1 [-DryRun] [-Vault PATH | -AllVaults] [-Only nvim,oh-my-posh,...]
+#   .\install.ps1 [-DryRun] [-Vault PATH | -AllVaults] [-NoPlugins] [-Only nvim,oh-my-posh,...]
 # With -Vault or -AllVaults on its own, installs only the Obsidian settings.
+# Missing Obsidian plugins and themes are downloaded unless -NoPlugins is given.
 param(
     [ValidateSet('nvim', 'oh-my-posh', 'powershell', 'herdr', 'ccstatusline')]
     [string[]]$Only,
     [string]$Vault,
     [switch]$AllVaults,
+    [switch]$NoPlugins,
     [switch]$DryRun
 )
 $ErrorActionPreference = 'Stop'
@@ -112,6 +114,58 @@ function Install-Plugins($source, $dest) {
     Install-Text ("[`n" + ($lines -join ",`n") + "`n]") $dest
 }
 
+# Download a release into the cache once per run. Returns its folder, or nothing on failure.
+function Get-Release($kind, $id, $source, $version, $sum) {
+    if ($script:releases.ContainsKey($id)) { return $script:releases[$id] }
+    $script:releases[$id] = $null
+    $dir = Join-Path $cache $id
+    New-Item -ItemType Directory -Force -Path $dir | Out-Null
+    $url = "https://github.com/$source/releases/download/$version"
+    $main = 'main.js'
+    if ($kind -eq 'theme') { $main = 'theme.css' }
+    try {
+        foreach ($file in $main, 'manifest.json') {
+            Invoke-WebRequest -UseBasicParsing -Uri "$url/$file" -OutFile (Join-Path $dir $file)
+        }
+        if ((Get-FileHash -LiteralPath (Join-Path $dir $main) -Algorithm SHA256).Hash -ne $sum) {
+            throw 'checksum mismatch, not installed'
+        }
+        if ($kind -eq 'plugin') {
+            try {
+                Invoke-WebRequest -UseBasicParsing -Uri "$url/styles.css" -OutFile (Join-Path $dir 'styles.css')
+            } catch {
+                # Not every plugin has a stylesheet.
+                if (-not $_.Exception.Response -or [int]$_.Exception.Response.StatusCode -ne 404) { throw }
+            }
+        }
+        $script:releases[$id] = $dir
+    } catch {
+        Write-Warning "FAILED $id $version ($($_.Exception.Message))"
+        $script:failed = $true
+    }
+    return $script:releases[$id]
+}
+
+# Download the plugins and themes a vault is missing. Never touches installed ones.
+function Install-MissingPlugins($path) {
+    foreach ($line in [System.IO.File]::ReadAllLines((Join-Path $repo 'obsidian\downloads.txt'))) {
+        if (-not $line -or $line.StartsWith('#')) { continue }
+        $kind, $id, $source, $version, $sum = $line -split ' '
+        $folder = 'plugins'
+        $main = 'main.js'
+        if ($kind -eq 'theme') { $folder = 'themes'; $main = 'theme.css' }
+        $dest = Join-Path $path ".obsidian\$folder\$id"
+        if (Test-Path -LiteralPath (Join-Path $dest $main)) { continue }
+        if ($DryRun) { Write-Host "would download $id $version"; continue }
+        $dir = Get-Release $kind $id $source $version $sum
+        if ($dir) {
+            New-Item -ItemType Directory -Force -Path $dest | Out-Null
+            Get-ChildItem -LiteralPath $dir -File | Copy-Item -Destination $dest -Force
+            Write-Host "downloaded $id $version"
+        }
+    }
+}
+
 function Install-Vault($path) {
     Write-Host "vault      $path"
     $source = (Get-Item -LiteralPath (Join-Path $repo 'obsidian')).FullName
@@ -127,7 +181,15 @@ function Install-Vault($path) {
             Install-Config $file.FullName $dest
         }
     }
+    if (-not $NoPlugins) { Install-MissingPlugins $path }
 }
+
+$releases = @{}
+$failed = $false
+$cache = Join-Path ([System.IO.Path]::GetTempPath()) ('dotfiles-' + [guid]::NewGuid())
+# Windows PowerShell 5.1 needs TLS 1.2 turned on, and its progress bar slows downloads.
+[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+$ProgressPreference = 'SilentlyContinue'
 
 if ($Vault) { Install-Vault $Vault }
 
@@ -147,4 +209,9 @@ if ($AllVaults) {
     }
 }
 
+if (Test-Path -LiteralPath $cache) { Remove-Item -LiteralPath $cache -Recurse -Force }
+if ($failed) {
+    Write-Warning 'Some downloads failed. Run this again, or install those from inside Obsidian.'
+    exit 1
+}
 if ($DryRun) { Write-Host 'Dry run: nothing was changed.' }

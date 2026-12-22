@@ -1,0 +1,25 @@
+# Obsidian plugins and themes the install scripts download when missing.
+# kind id repo version sha256 (of main.js or theme.css)
+plugin advanced-canvas developer-mike/obsidian-advanced-canvas 7.1.0 fa672aac80561875e01c12e593d661a976d2eb1ada93202efb57029d415482c8
+plugin breadcrumbs michaelpporter/breadcrumbs 4.21.14 0494362cd5e0516092e338ea3733104214dab7f9cd8a6bbe94544e113244a44f
+plugin calendar liamcain/obsidian-calendar-plugin 1.5.10 7fb339e9cf9fdbe5a801fa2b8ab85b366b5b3777fbd193cbc8728bc27711d125
+plugin chronos clairefro/obsidian-plugin-chronos 1.4.0 d2bf2339eb2c112528f280c357a183f53c2d255f521d4e133ff8a55dd3278db3
+plugin dataview blacksmithgu/obsidian-dataview 0.5.68 794e9eaede73920bb8d54b0eda4f5de2182d698cc638774500f24f14bcd4da0b
+plugin drawio-obsidian zapthedingbat/drawio-obsidian 1.5.4 40400db706fc3eb6c1653cd0f6e8fa0e18c770ed49c8bf152b6d63e48cc5e73a
+plugin editing-toolbar pkm-er/obsidian-editing-toolbar 3.1.18 e4055e64043a64df8b7cd6f6ba3789e04afdee2789b0607d11d6bf3c82e852c9
+plugin markwhen mark-when/obsidian-plugin 0.0.7 f746647017c9d50fce6d191b98625da469e6adf7c12de7edf994706e6f42a84e
+plugin obsidian-excalidraw-plugin zsviczian/obsidian-excalidraw-plugin 2.27.3 8275e85d0f6314654a3d5ad86125d2e1b0018b4ffd60eddab2bbc8eefa0e13c1
+plugin obsidian-icon-folder florianwoelki/obsidian-iconize 2.14.7 ada0b009706556c98101f953a6a87f5cafd3001085df593d3be28eeeea218201
+plugin obsidian-mind-map lynchjames/obsidian-mind-map 1.1.0 71450743a13049d9bbd69fcc73b401cb5d390320179398b9b18bf27b38f5a2f6
+plugin obsidian-minimal-settings kepano/obsidian-minimal-settings 8.1.1 a092f66342eb46dd93d96ffd75c9dc5e4f398d8547c41fa51b38f9edb59f4df6
+plugin obsidian-tasks-plugin obsidian-tasks-group/obsidian-tasks 7.21.0 b8c696fa00d3aba40108a8bcc96699c53e127190a593db42efe4107754bbf0b8
+plugin obsidian-timeline george-debug/obsidian-timeline 1.1.0 af594e0ede248141d6d692a4f2c0056b110bb76366aa4336f12ee8423d785619
+plugin omnisearch scambier/obsidian-omnisearch 1.31.0 9f2456705d0840f3cccf62a8e99a6fdaf8901939936e44d4dd27fc6b2d522f31
+plugin password-protection qing3962/password-protection 1.1.29 5eafbefb904ba07521af930ee0190901ad6ce766f3b2f5f25cb551545692a9c3
+plugin table-editor-obsidian tgrosinger/advanced-tables-obsidian 0.22.1 bf394e1058d2f5bc2bf8acce6bd46eca355b211f9cae62c11cef8d6575989420
+plugin tabs xhuajin/obsidian-tabs 1.2.1 12c906c108c2936f4675c702355262c7ba3cec44cabc7b738d4ebc3c5f66c083
+plugin tag-wrangler pjeby/tag-wrangler 0.6.5 f390bf135135033cb2b8485438af42efb993ddd93255ac0836016e112ee9ab20
+plugin templater-obsidian silentvoid13/Templater 2.14.1 d49b1112786cec9493dca175f4216993202d4b8fcfdf4f10d02710c8c2092f74
+plugin timelines-revamped seanlowe/obsidian-timelines 2.4.0 53aa9384dc1cd2a60bff385fc68e3ee427fa3e3121dab0726eadbf0164f2eebc
+plugin tray dragonwocky/obsidian-tray 0.3.5 0471a590b8a3e308293f5d2ea70805377ac1566053728565d63ea4b55094ad42
+theme Minimal kepano/obsidian-minimal 9.0.2 8974d84fa5c6e6c82879eab5b0411bd57c7c868ea8beeab69d28b994657f7a5f
