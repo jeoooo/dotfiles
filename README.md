@@ -30,36 +30,61 @@ Configs are copied, not linked, so later edits don't sync back to this repo.
 Anything replaced is moved to `~/.dotfiles-backup/<timestamp>/` first. The
 scripts install configs only, not the apps themselves.
 
-## Install with an AI agent (macOS)
+## Install with an AI agent
 
-Paste this into Claude Code, or any AI agent that can run terminal commands on
-your Mac:
+Works on macOS, Linux and Windows. Paste this into Claude Code, or any AI agent
+that can run terminal commands on your computer:
 
 ```text
-Set up this Mac with my dotfiles from https://github.com/jeoooo/dotfiles
+Set up this computer with my dotfiles from https://github.com/jeoooo/dotfiles
 
-1. Clone the repo to ~/dotfiles. If it's already there, pull the latest instead,
-   and stop and tell me if it has uncommitted changes.
-2. Read README.md and install.sh before running anything.
-3. Check which of these are missing: Ghostty, Neovim, Oh My Posh, herdr,
-   ccstatusline, LinearMouse, and the Meslo and JetBrainsMono Nerd Fonts. List
-   them and ask which ones I want. Install those with Homebrew where possible,
-   otherwise from the official links in the README.
-4. Run ./install.sh --dry-run, tell me what would be created or replaced, and
-   wait for my OK before running ./install.sh.
-5. If ~/.zshrc doesn't load Oh My Posh, show me the line from the README and ask
-   before adding it.
+FIRST, before any other action, check which operating system this is, using
+read-only commands. Don't clone, install or change anything until you've told me
+the OS and version, the shell I use (on Windows, the PowerShell versions
+installed; on Linux, the distro and package manager), and which column below
+applies. If it's WSL, ask whether I want to set up Linux or Windows. If it's
+none of these, or you aren't sure, stop and ask.
+
+                 macOS          Linux                  Windows
+Script           ./install.sh   ./install.sh           .\install.ps1
+Preview option   --dry-run      --dry-run              -DryRun
+Obsidian option  --vault PATH   --vault PATH           -Vault PATH
+Install apps     Homebrew       distro's own manager   winget
+Skip             PowerShell     PowerShell profile,    Ghostty,
+                 profile        LinearMouse            LinearMouse
+
+Then use only the column for this OS:
+
+1. Clone the repo to "dotfiles" in my home folder. If it's already there, pull
+   the latest instead, and stop and tell me if it has uncommitted changes.
+2. Read README.md and this OS's install script before running anything.
+3. Check which of these are missing, leaving out the ones to skip: Ghostty,
+   Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, and the Meslo and
+   JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install those
+   with the package manager above where possible, otherwise from the official
+   links in the README.
+4. Run the script with its preview option, tell me what would be created or
+   replaced, and wait for my OK before running it for real.
+   On Windows, if scripts are blocked, ask before running
+   "Set-ExecutionPolicy -Scope Process RemoteSigned". If I use both PowerShell
+   5.1 and 7, offer to run the script in each.
+5. On macOS and Linux, if my shell doesn't load Oh My Posh yet, show me the line
+   from the README for my shell and which file it goes in, and ask before adding
+   it. On Windows, the script already sets this up.
 6. Ask if I want the Obsidian settings and for which vault. Have me close
-   Obsidian first, then run ./install.sh --vault "<path>".
+   Obsidian first, then run the script with its Obsidian option.
 7. Give me the README steps for VS Code and Android Studio to do by hand.
-8. Run ./install.sh --dry-run again to confirm everything is unchanged, then
-   tell me what you installed, what you skipped, and where the backups are.
+8. Run the preview again to confirm everything is unchanged, then tell me what
+   you installed, what you skipped, and where the backups are.
 
-Don't delete anything, don't use sudo without asking, and don't commit or push.
+If a script fails, stop and show me the error instead of working around it.
+Don't delete anything, don't use sudo or administrator rights without asking,
+and don't commit or push.
 ```
 
-The agent uses the same `install.sh`, so anything it replaces is backed up to
-`~/.dotfiles-backup/`. Review each command before you approve it.
+The agent uses the same install scripts, so anything it replaces is backed up to
+`~/.dotfiles-backup/`. Review each command before you approve it. The scripts
+have only been tested on macOS so far.
 
 ## PowerShell versions
 
@@ -160,6 +185,12 @@ Add this to `~/.zshrc` (for bash, use `init bash` in `~/.bashrc`):
 
 ```sh
 eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"
+```
+
+For fish, add this to `~/.config/fish/config.fish`:
+
+```fish
+oh-my-posh init fish --config "$HOME/.config/oh-my-posh/config.json" | source
 ```
 
 ## Archived repos
