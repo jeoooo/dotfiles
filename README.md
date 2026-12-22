@@ -4,15 +4,21 @@ My terminal, editor and app configs for macOS, Linux and Windows.
 
 ## Install
 
+Install the apps and [fonts](#fonts) you want first, then the configs.
+
 macOS / Linux:
 
 ```sh
 git clone https://github.com/jeoooo/dotfiles.git ~/dotfiles
 cd ~/dotfiles
-./install.sh --dry-run   # preview
-./install.sh             # install everything for this OS
-./install.sh nvim herdr  # or only some of it
+./install.sh --dry-run      # preview
+./install.sh                # terminal and editor configs
+./install.sh nvim herdr     # or only some of them
+./install.sh --all-vaults   # Obsidian settings, plugins and theme
 ```
+
+Names: `ghostty`, `nvim`, `oh-my-posh`, `herdr`, `ccstatusline`, `linearmouse`
+(macOS only).
 
 Windows (PowerShell 7.2+ recommended, 5.1 minimum; see [versions](#powershell-versions)):
 
@@ -20,11 +26,23 @@ Windows (PowerShell 7.2+ recommended, 5.1 minimum; see [versions](#powershell-ve
 git clone https://github.com/jeoooo/dotfiles.git $HOME\dotfiles
 cd $HOME\dotfiles
 .\install.ps1 -DryRun            # preview
-.\install.ps1                    # install everything for Windows
-.\install.ps1 -Only nvim,herdr   # or only some of it
+.\install.ps1                    # terminal and editor configs
+.\install.ps1 -Only nvim,herdr   # or only some of them
+.\install.ps1 -AllVaults         # Obsidian settings, plugins and theme
 ```
 
+Names: `nvim`, `oh-my-posh`, `powershell`, `herdr`, `ccstatusline`.
+
 `install.ps1` has not been tested on Windows yet, so start with `-DryRun`.
+
+Some things need extra steps:
+
+- **Obsidian:** open your vaults once, then close Obsidian before installing. Add
+  `--dry-run` or `-DryRun` to preview. See [Obsidian](#obsidian).
+- **Oh My Posh on macOS and Linux:** add a line to your
+  [shell config](#oh-my-posh-on-macos--linux).
+- **VS Code and Android Studio:** the scripts don't install these. See
+  [VS Code](#vs-code) and [Android Studio](#android-studio).
 
 Configs are copied, not linked, so later edits don't sync back to this repo.
 Anything replaced is moved to `~/.dotfiles-backup/<timestamp>/` first. The
