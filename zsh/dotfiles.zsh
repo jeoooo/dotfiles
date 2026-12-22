@@ -37,6 +37,7 @@ _load_zsh_plugin() {
             return
         fi
     done
+    echo "zsh: $1 not found. Install it with 'brew install $1' (or your package manager)." >&2
 }
 
 # Skip plugins ~/.zshrc has already loaded. Syntax highlighting must come last.
