@@ -117,6 +117,83 @@ The agent uses the same install scripts, so anything it replaces is backed up to
 `~/.dotfiles-backup/`. Review each command before you approve it. The scripts
 have only been tested on macOS so far.
 
+## Updating
+
+### Get the latest configs
+
+```sh
+cd ~/dotfiles
+git pull
+./install.sh --dry-run                # preview
+./install.sh
+./install.sh --all-vaults --dry-run   # preview Obsidian
+./install.sh --all-vaults             # with Obsidian closed
+```
+
+On Windows, use `.\install.ps1` with `-DryRun` and `-AllVaults`.
+
+This replaces changes you made on this computer but didn't save to the repo. The
+old files go to `~/.dotfiles-backup/`.
+
+### Save a change to the repo
+
+Either edit the file in `~/dotfiles` and run the installer, or change the app's
+settings as usual and copy the file back. From `~/dotfiles` on macOS or Linux:
+
+| Config | Copy it back with |
+|---|---|
+| Ghostty | `cp ~/.config/ghostty/config ghostty/` |
+| zsh | `cp ~/.config/zsh/dotfiles.zsh zsh/` |
+| Neovim | `rsync -a --exclude .git ~/.config/nvim/ nvim/` |
+| Oh My Posh | `cp ~/.config/oh-my-posh/config.json oh-my-posh/` |
+| herdr | `cp ~/.config/herdr/config.toml herdr/` |
+| ccstatusline | `cp ~/.config/ccstatusline/settings.json ccstatusline/` |
+| LinearMouse | `cp ~/.config/linearmouse/linearmouse.json linearmouse/` |
+| Obsidian plugin | `cp "VAULT/.obsidian/plugins/ID/data.json" obsidian/plugins/ID/` |
+
+Then check the changes and push them:
+
+```sh
+git diff
+git add -A
+git commit -m "Update Ghostty config"
+git push
+```
+
+This repo is public. Read the diff for tokens, API keys, email addresses and work
+details before you commit. In particular:
+
+- **VS Code:** export the profile again from the Profiles editor and replace
+  `vscode/jeooo.code-profile`. Leave out **UI State**, which includes chat history.
+- **Android Studio:** copy only the files already in `android-studio`. A full
+  export includes your account email and project paths.
+- **zsh:** keep private settings in `~/.zshrc`, which isn't in this repo.
+
+### Update apps and plugins
+
+- **Apps:** `brew upgrade` on macOS, `winget upgrade --all` on Windows, or your
+  Linux package manager.
+- **Neovim plugins:** run `:Lazy update`, then copy the config back as above to
+  save the new `lazy-lock.json`.
+- **Obsidian plugins:** update them inside Obsidian. The installer never changes
+  plugins you already have.
+
+New computers get the Obsidian versions listed in `obsidian/downloads.txt`. To
+change one, edit its version and checksum. Get the checksum from the release,
+because Obsidian changes the file when it installs it:
+
+```sh
+curl -fsSL https://github.com/OWNER/REPO/releases/download/VERSION/main.js | shasum -a 256
+```
+
+To add a plugin, add a line there and its ID to `obsidian/community-plugins.json`.
+
+### Undo an update
+
+Copy the old file back from `~/.dotfiles-backup/<timestamp>/`, which keeps the
+full original path. To go back to an older version in the repo, use `git log` and
+`git revert`.
+
 ## PowerShell versions
 
 Windows comes with Windows PowerShell 5.1. PowerShell 7 is a separate install
