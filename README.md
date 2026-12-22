@@ -15,10 +15,14 @@ cd ~/dotfiles
 ./install.sh                # terminal and editor configs
 ./install.sh nvim herdr     # or only some of them
 ./install.sh --all-vaults   # Obsidian settings, plugins and theme
+./install.sh --check        # list missing apps, plugins and fonts (installs nothing)
+./install.sh --wire         # also add the zsh, Oh My Posh and ccstatusline lines
+                            # to ~/.zshrc and ~/.claude/settings.json (backed up)
+./install.sh android-studio # Android Studio settings (close it first)
 ```
 
 Names: `ghostty`, `zsh`, `nvim`, `oh-my-posh`, `herdr`, `ccstatusline`,
-`linearmouse` (macOS only).
+`linearmouse` (macOS only), and `android-studio`, which you have to name.
 
 Windows (PowerShell 7.2+ recommended, 5.1 minimum; see [versions](#powershell-versions)):
 
@@ -375,6 +379,10 @@ pick `android-studio.zip`. Or unzip it and copy the folders into its
 [configuration directory](https://developer.android.com/studio/intro/studio-config)
 with Android Studio closed. Back up that directory first. `installed.txt` inside
 the zip lists the plugins.
+
+On macOS and Linux, `./install.sh android-studio` does the copy for you. It
+previews with `--dry-run`, backs up what it replaces and refuses to run while
+Android Studio is open. Install the plugins from inside Android Studio.
 
 ### Oh My Posh on macOS / Linux
 

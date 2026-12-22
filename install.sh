@@ -10,15 +10,26 @@ dry=0
 vault=
 all_vaults=0
 plugins=1
+check=0
+wire=0
 picked=
 
 usage() {
   cat <<'USAGE'
-Usage: ./install.sh [--dry-run] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
+Usage: ./install.sh [--dry-run] [--wire] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
+       ./install.sh --check
 
-Names: ghostty zsh nvim oh-my-posh herdr ccstatusline linearmouse
-With no names, installs all of them (linearmouse on macOS only).
+Names: ghostty zsh nvim oh-my-posh herdr ccstatusline linearmouse android-studio
+With no names, installs all of them except android-studio, which you must name
+(linearmouse on macOS only). android-studio installs android-studio.zip into the
+newest Android Studio config folder; close Android Studio first.
 
+  --check        list missing apps, plugins and fonts with install commands,
+                 and whether your shell and Claude Code use these configs.
+                 Installs nothing.
+  --wire         also edit ~/.zshrc (zsh and oh-my-posh lines) and
+                 ~/.claude/settings.json (ccstatusline), backing each up first.
+                 Without it, you only get a note.
   --dry-run      show what would change without changing anything
   --vault PATH   install the Obsidian settings into this vault
                  (on its own, installs only those)
@@ -35,8 +46,10 @@ while [ $# -gt 0 ]; do
       vault=$2; shift ;;
     --all-vaults) all_vaults=1 ;;
     --no-plugins) plugins=0 ;;
+    --check) check=1 ;;
+    --wire) wire=1 ;;
     -h|--help) usage; exit 0 ;;
-    ghostty|zsh|nvim|oh-my-posh|herdr|ccstatusline|linearmouse) picked="$picked $1" ;;
+    ghostty|zsh|nvim|oh-my-posh|herdr|ccstatusline|linearmouse|android-studio) picked="$picked $1" ;;
     *) echo "Unknown option or name: $1" >&2; usage >&2; exit 2 ;;
   esac
   shift
@@ -75,6 +88,136 @@ put() {
   echo "installed  $2"
 }
 
+# backup_file FILE: copy FILE into the backup folder (it stays in place).
+backup_file() {
+  [ -e "$1" ] || return 0
+  saved="$backup/${1#/}"
+  # Keep the first copy: it's the original, later ones include this run's edits.
+  if [ -e "$saved" ]; then return 0; fi
+  mkdir -p "$(dirname "$saved")"
+  cp -p "$1" "$saved"
+  echo "backed up  $1 -> $saved"
+}
+
+# add_line FILE PATTERN LINE: append LINE to FILE unless PATTERN is already in it.
+add_line() {
+  if grep -qsF -e "$2" "$1"; then echo "unchanged  $1 (already has it)"; return; fi
+  if [ "$dry" = 1 ]; then echo "would add to $1: $3"; return; fi
+  backup_file "$1"
+  if [ -s "$1" ] && [ -n "$(tail -c1 "$1")" ]; then echo >> "$1"; fi
+  printf '%s\n' "$3" >> "$1"
+  echo "added      to $1: $3"
+}
+
+# wire_statusline: point Claude Code at ccstatusline, keeping its other settings.
+wire_statusline() {
+  f="$HOME/.claude/settings.json"
+  if [ -e "$f" ] && grep -q '"statusLine"' "$f"; then
+    echo "unchanged  $f (statusLine already set)"
+    return
+  fi
+  if [ "$wire" = 0 ]; then
+    echo "note: Claude Code isn't set to use ccstatusline yet. Run again with --wire to"
+    echo "      add a statusLine entry to $f (backed up first)."
+    return
+  fi
+  if ! command -v ccstatusline >/dev/null 2>&1; then
+    echo "note: ccstatusline isn't installed, so $f was not changed (npm install -g ccstatusline)"
+    return
+  fi
+  if ! command -v python3 >/dev/null 2>&1; then
+    echo "note: python3 is needed to edit $f. Add this entry yourself:"
+    echo '  "statusLine": {"type": "command", "command": "ccstatusline"}'
+    return
+  fi
+  if [ "$dry" = 1 ]; then echo "would add statusLine to $f"; return; fi
+  backup_file "$f"
+  python3 -I - "$f" <<'PY'
+import json, os, sys
+p = sys.argv[1]
+d = json.load(open(p)) if os.path.exists(p) and os.path.getsize(p) else {}
+d["statusLine"] = {"type": "command", "command": "ccstatusline"}
+os.makedirs(os.path.dirname(p), exist_ok=True)
+json.dump(d, open(p, "w"), indent=2)
+open(p, "a").write("\n")
+PY
+  echo "added      statusLine to $f"
+}
+
+# android_dir: print the newest Android Studio config folder, if any.
+android_dir() {
+  found=
+  for base in "$HOME/Library/Application Support/Google" "$config/Google"; do
+    for d in "$base"/AndroidStudio*; do
+      if [ -d "$d" ]; then found=$d; fi
+    done
+  done
+  printf '%s' "$found"
+}
+
+app_present() {
+  for d in /Applications "$HOME/Applications"; do
+    if [ -d "$d/$1.app" ]; then return 0; fi
+  done
+  [ -n "${2:-}" ] && command -v "$2" >/dev/null 2>&1
+}
+
+plugin_present() {
+  for d in /opt/homebrew/share /usr/local/share /home/linuxbrew/.linuxbrew/share \
+           /usr/share/zsh/plugins /usr/share; do
+    if [ -r "$d/$1/$1.zsh" ]; then return 0; fi
+  done
+  return 1
+}
+
+font_present() {
+  ls "$HOME/Library/Fonts" /Library/Fonts "$HOME/.local/share/fonts" /usr/share/fonts \
+    2>/dev/null | grep -qi "$1"
+}
+
+# check_apps: report what's missing. Installs nothing.
+check_apps() {
+  mac=0
+  if [ "$(uname)" = Darwin ]; then mac=1; fi
+  # chk LABEL BREW-COMMAND TEST...
+  chk() {
+    label=$1; hint=$2; shift 2
+    if "$@"; then
+      echo "ok       $label"
+    elif [ "$mac" = 1 ] && [ -n "$hint" ]; then
+      echo "missing  $label   -> $hint"
+    else
+      echo "missing  $label   -> see the README"
+    fi
+  }
+  has() { command -v "$1" >/dev/null 2>&1; }
+  echo "Apps and plugins:"
+  chk Ghostty "brew install --cask ghostty" app_present Ghostty ghostty
+  chk Neovim "brew install neovim" has nvim
+  chk "Oh My Posh" "brew install oh-my-posh" has oh-my-posh
+  chk herdr "brew install herdr" has herdr
+  chk ccstatusline "npm install -g ccstatusline" has ccstatusline
+  if [ "$mac" = 1 ]; then
+    chk LinearMouse "brew install --cask linearmouse" app_present LinearMouse
+  fi
+  chk Obsidian "brew install --cask obsidian" app_present Obsidian obsidian
+  chk "Android Studio" "brew install --cask android-studio" app_present "Android Studio"
+  chk zsh-autosuggestions "brew install zsh-autosuggestions" plugin_present zsh-autosuggestions
+  chk zsh-syntax-highlighting "brew install zsh-syntax-highlighting" plugin_present zsh-syntax-highlighting
+  echo "Fonts:"
+  chk "Meslo Nerd Font" "brew install --cask font-meslo-lg-nerd-font" font_present meslo
+  chk "JetBrainsMono Nerd Font" "brew install --cask font-jetbrains-mono-nerd-font" font_present jetbrainsmono
+  echo "Loaded by your shell and Claude Code:"
+  if grep -qs 'zsh/dotfiles.zsh' "$HOME/.zshrc"; then echo "ok       ~/.zshrc loads dotfiles.zsh"
+  else echo "missing  ~/.zshrc doesn't load dotfiles.zsh   -> ./install.sh --wire zsh"; fi
+  if grep -qs 'oh-my-posh init' "$HOME/.zshrc" "$HOME/.bashrc"; then echo "ok       shell starts Oh My Posh"
+  else echo "missing  shell doesn't start Oh My Posh   -> ./install.sh --wire oh-my-posh"; fi
+  if grep -qs '"statusLine"' "$HOME/.claude/settings.json"; then echo "ok       Claude Code has a statusLine"
+  else echo "missing  Claude Code has no statusLine   -> ./install.sh --wire ccstatusline"; fi
+}
+
+if [ "$check" = 1 ]; then check_apps; exit 0; fi
+
 if [ -z "$picked" ] && [ -z "$vault" ] && [ "$all_vaults" = 0 ]; then
   picked="ghostty zsh nvim oh-my-posh herdr ccstatusline"
   if [ "$(uname)" = Darwin ]; then picked="$picked linearmouse"; fi
@@ -93,20 +236,53 @@ for name in $picked; do
       done ;;
     zsh)
       put "$repo/zsh/dotfiles.zsh" "$HOME/.config/zsh/dotfiles.zsh"
-      if ! grep -qs 'zsh/dotfiles.zsh' "$HOME/.zshrc"; then
-        echo "note: to load it, add this at the end of ~/.zshrc:"
+      if [ "$wire" = 1 ]; then
+        add_line "$HOME/.zshrc" 'zsh/dotfiles.zsh' 'source "$HOME/.config/zsh/dotfiles.zsh"'
+      elif ! grep -qs 'zsh/dotfiles.zsh' "$HOME/.zshrc"; then
+        echo "note: to load it, add this at the end of ~/.zshrc (or run again with --wire):"
         echo '  source "$HOME/.config/zsh/dotfiles.zsh"'
       fi ;;
     nvim) put "$repo/nvim" "$config/nvim" ;;
     oh-my-posh)
       put "$repo/oh-my-posh/config.json" "$HOME/.config/oh-my-posh/config.json"
-      if ! grep -qs 'oh-my-posh init' "$HOME/.zshrc" "$HOME/.bashrc"; then
-        echo "note: add this to ~/.zshrc (for bash, use 'init bash' in ~/.bashrc):"
+      if grep -qs 'oh-my-posh init' "$HOME/.zshrc" "$HOME/.bashrc"; then
+        :
+      elif [ "$wire" = 1 ]; then
+        add_line "$HOME/.zshrc" 'oh-my-posh init' 'eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"'
+      else
+        echo "note: add this to ~/.zshrc (for bash, use 'init bash' in ~/.bashrc), or run again with --wire:"
         echo '  eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"'
       fi ;;
     herdr) put "$repo/herdr/config.toml" "$config/herdr/config.toml" ;;
     ccstatusline)
-      put "$repo/ccstatusline/settings.json" "$HOME/.config/ccstatusline/settings.json" ;;
+      put "$repo/ccstatusline/settings.json" "$HOME/.config/ccstatusline/settings.json"
+      wire_statusline ;;
+    android-studio)
+      zip="$repo/android-studio.zip"
+      dir=$(android_dir)
+      if [ -z "$dir" ]; then
+        echo "No Android Studio config folder found. Open Android Studio once, then close it." >&2
+        exit 1
+      fi
+      if ! command -v unzip >/dev/null 2>&1; then
+        echo "unzip is needed to read android-studio.zip" >&2
+        exit 1
+      fi
+      if [ "$dry" = 0 ] && pgrep -f 'Android Studio.app/Contents/MacOS/studio|android-studio/bin/studio' >/dev/null 2>&1; then
+        echo "Close Android Studio completely first, or it may overwrite these settings." >&2
+        exit 1
+      fi
+      echo "config     $dir"
+      as_tmp=$(mktemp -d)
+      unzip -q "$zip" -d "$as_tmp"
+      (cd "$as_tmp" && find . -type f ! -name 'IntelliJ IDEA Global Settings' \
+          ! -name installed.txt ! -name .DS_Store) | sed 's|^\./||' |
+        while IFS= read -r f; do put "$as_tmp/$f" "$dir/$f"; done
+      if [ -f "$as_tmp/installed.txt" ]; then
+        echo "note: install these plugins from inside Android Studio:"
+        awk '{ print "  " $0 }' "$as_tmp/installed.txt"
+      fi
+      rm -rf "$as_tmp" ;;
     linearmouse)
       if [ "$(uname)" = Darwin ]; then
         put "$repo/linearmouse/linearmouse.json" "$HOME/.config/linearmouse/linearmouse.json"
