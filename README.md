@@ -161,3 +161,17 @@ Add this to `~/.zshrc` (for bash, use `init bash` in `~/.bashrc`):
 ```sh
 eval "$(oh-my-posh init zsh --config "$HOME/.config/oh-my-posh/config.json")"
 ```
+
+## Archived repos
+
+These configs used to have their own repos. They're archived and read-only now,
+and this repo replaces them.
+
+| Archived repo | Now in | Only in the old repo |
+|---|---|---|
+| [jeooo-vscode-settings](https://github.com/jeoooo/jeooo-vscode-settings) | [`vscode`](vscode) | – |
+| [obsidian-settings](https://github.com/jeoooo/obsidian-settings) | [`obsidian`](obsidian) | Plugin and theme code |
+| [pwsh-config](https://github.com/jeoooo/pwsh-config) | [`powershell`](powershell), [`oh-my-posh`](oh-my-posh) | – |
+| [jeoooo-lazyvim](https://github.com/jeoooo/jeoooo-lazyvim) | [`nvim`](nvim) | Commit history |
+| herdr-config (private) | [`herdr`](herdr) | – |
+| jeooo-android-studio-settings (private) | [`android-studio`](android-studio) | Full settings export |
