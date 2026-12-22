@@ -1,3 +1,6 @@
 {
-  "cssTheme": "Minimal"
+  "cssTheme": "Minimal",
+  "accentColor": "",
+  "theme": "obsidian",
+  "showRibbon": true
 }
