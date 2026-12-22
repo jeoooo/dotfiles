@@ -16,7 +16,7 @@ usage() {
   cat <<'USAGE'
 Usage: ./install.sh [--dry-run] [--vault PATH | --all-vaults] [--no-plugins] [name ...]
 
-Names: ghostty nvim oh-my-posh herdr ccstatusline linearmouse
+Names: ghostty zsh nvim oh-my-posh herdr ccstatusline linearmouse
 With no names, installs all of them (linearmouse on macOS only).
 
   --dry-run      show what would change without changing anything
@@ -36,7 +36,7 @@ while [ $# -gt 0 ]; do
     --all-vaults) all_vaults=1 ;;
     --no-plugins) plugins=0 ;;
     -h|--help) usage; exit 0 ;;
-    ghostty|nvim|oh-my-posh|herdr|ccstatusline|linearmouse) picked="$picked $1" ;;
+    ghostty|zsh|nvim|oh-my-posh|herdr|ccstatusline|linearmouse) picked="$picked $1" ;;
     *) echo "Unknown option or name: $1" >&2; usage >&2; exit 2 ;;
   esac
   shift
@@ -76,7 +76,7 @@ put() {
 }
 
 if [ -z "$picked" ] && [ -z "$vault" ] && [ "$all_vaults" = 0 ]; then
-  picked="ghostty nvim oh-my-posh herdr ccstatusline"
+  picked="ghostty zsh nvim oh-my-posh herdr ccstatusline"
   if [ "$(uname)" = Darwin ]; then picked="$picked linearmouse"; fi
 fi
 
@@ -91,6 +91,12 @@ for name in $picked; do
           echo "note: Ghostty may also load $f, which can override this config"
         fi
       done ;;
+    zsh)
+      put "$repo/zsh/dotfiles.zsh" "$HOME/.config/zsh/dotfiles.zsh"
+      if ! grep -qs 'zsh/dotfiles.zsh' "$HOME/.zshrc"; then
+        echo "note: to load it, add this at the end of ~/.zshrc:"
+        echo '  source "$HOME/.config/zsh/dotfiles.zsh"'
+      fi ;;
     nvim) put "$repo/nvim" "$config/nvim" ;;
     oh-my-posh)
       put "$repo/oh-my-posh/config.json" "$HOME/.config/oh-my-posh/config.json"

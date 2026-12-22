@@ -17,8 +17,8 @@ cd ~/dotfiles
 ./install.sh --all-vaults   # Obsidian settings, plugins and theme
 ```
 
-Names: `ghostty`, `nvim`, `oh-my-posh`, `herdr`, `ccstatusline`, `linearmouse`
-(macOS only).
+Names: `ghostty`, `zsh`, `nvim`, `oh-my-posh`, `herdr`, `ccstatusline`,
+`linearmouse` (macOS only).
 
 Windows (PowerShell 7.2+ recommended, 5.1 minimum; see [versions](#powershell-versions)):
 
@@ -39,8 +39,8 @@ Some things need extra steps:
 
 - **Obsidian:** open your vaults once, then close Obsidian before installing. Add
   `--dry-run` or `-DryRun` to preview. See [Obsidian](#obsidian).
-- **Oh My Posh on macOS and Linux:** add a line to your
-  [shell config](#oh-my-posh-on-macos--linux).
+- **zsh and Oh My Posh on macOS and Linux:** add a line for each to your shell
+  config. See [zsh](#zsh) and [Oh My Posh](#oh-my-posh-on-macos--linux).
 - **VS Code and Android Studio:** the scripts don't install these. See
   [VS Code](#vs-code) and [Android Studio](#android-studio).
 
@@ -69,7 +69,7 @@ Preview option   --dry-run      --dry-run              -DryRun
 All vaults       --all-vaults   --all-vaults           -AllVaults
 One vault        --vault PATH   --vault PATH           -Vault PATH
 Install apps     Homebrew       distro's own manager   winget
-Skip             PowerShell     PowerShell profile,    Ghostty,
+Skip             PowerShell     PowerShell profile,    Ghostty, zsh,
                  profile        LinearMouse            LinearMouse
 
 Then use only the column for this OS:
@@ -78,8 +78,9 @@ Then use only the column for this OS:
    the latest instead, and stop and tell me if it has uncommitted changes.
 2. Read README.md and this OS's install script before running anything.
 3. Check which of these are missing, leaving out the ones to skip: Ghostty,
-   Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, Obsidian, and the Meslo
-   and JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install
+   Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, Obsidian, the zsh
+   plugins zsh-autosuggestions and zsh-syntax-highlighting (if I use zsh), and
+   the Meslo and JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install
    those with the package manager above where possible, otherwise from the
    official links in the README.
 4. Install configs only for apps I have or chose in step 3, by passing their
@@ -89,9 +90,10 @@ Then use only the column for this OS:
    On Windows, if scripts are blocked, ask before running
    "Set-ExecutionPolicy -Scope Process RemoteSigned". If I use both PowerShell
    5.1 and 7, offer to run the script in each.
-5. On macOS and Linux, if I use Oh My Posh and my shell doesn't load it yet, show
-   me the line from the README for my shell and which file it goes in, and ask
-   before adding it. On Windows, the script already sets this up.
+5. On macOS and Linux, if my shell doesn't load Oh My Posh or the zsh file from
+   step 4 yet, show me the lines from the README for my shell and which file they
+   go in, and ask before adding them. The zsh file goes last. On Windows, the
+   script already sets this up.
 6. If I have or chose Obsidian, ask if I want its settings, and whether to
    download the missing plugins and theme too (--no-plugins, or -NoPlugins on
    Windows, skips them). If yes:
@@ -171,6 +173,7 @@ More: [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads) ·
 | Folder | App | macOS | Linux | Windows | Installed by script |
 |---|---|---|---|---|---|
 | `ghostty` | [Ghostty](https://ghostty.org) | ✅ | ✅ | – | Yes |
+| `zsh` | zsh plugins, `cls` and `yt-dlp` shortcuts | ✅ | ✅ | – | Yes |
 | `nvim` | [Neovim](https://neovim.io) with [LazyVim](https://www.lazyvim.org) | ✅ | ✅ | ✅ | Yes |
 | `oh-my-posh` | [Oh My Posh](https://ohmyposh.dev) prompt | ✅ | ✅ | ✅ | Yes |
 | `herdr` | [herdr](https://herdr.dev) | ✅ | ✅ | ✅ | Yes |
@@ -180,6 +183,29 @@ More: [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads) ·
 | `obsidian` | [Obsidian](https://obsidian.md) | ✅ | ✅ | ✅ | With `--all-vaults` or `--vault` |
 | `vscode` | VS Code profile | ✅ | ✅ | ✅ | No, import it |
 | `android-studio` | Android Studio | ✅ | ✅ | ✅ | No, copy it |
+
+### zsh
+
+`zsh/dotfiles.zsh` has the `cls` shortcut, `ytdlpmp4` and `ytdlpmp3`, and loads
+two plugins if they're installed:
+
+- [zsh-autosuggestions](https://github.com/zsh-users/zsh-autosuggestions)
+- [zsh-syntax-highlighting](https://github.com/zsh-users/zsh-syntax-highlighting)
+
+On macOS, install them with Homebrew. On Linux, use your package manager:
+
+```sh
+brew install zsh-autosuggestions zsh-syntax-highlighting
+```
+
+The installer doesn't change `~/.zshrc`. Add this at the end of it:
+
+```sh
+source "$HOME/.config/zsh/dotfiles.zsh"
+```
+
+PowerShell has `cls` built in, and its profile here has the same `yt-dlp`
+shortcuts.
 
 ### Obsidian
 
