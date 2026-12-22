@@ -1,0 +1,61 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "22884f9e-0456-4b15-af16-a1d2eda0c7be",
+        "type": "session-usage",
+        "rawValue": true,
+        "metadata": {
+          "display": "slider",
+          "invert": "false",
+          "label": "Session: "
+        }
+      },
+      {
+        "id": "79ed1b90-5c7f-4aab-ad68-ebff4f3cb8ca",
+        "type": "context-percentage-usable",
+        "rawValue": true,
+        "metadata": {
+          "inverse": "false",
+          "display": "slider"
+        }
+      },
+      {
+        "id": "2849e38b-b42c-492f-8f4e-2d7978fe3191",
+        "type": "context-bar",
+        "rawValue": true,
+        "metadata": {
+          "display": "slider"
+        }
+      }
+    ],
+    [],
+    []
+  ],
+  "flexMode": "full",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultPadding": " ",
+  "defaultPaddingSide": "both",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
+  "minimalistMode": false,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      true
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "theme": "nord-aurora",
+    "autoAlign": true,
+    "continueThemeAcrossLines": true
+  }
+}
