@@ -60,25 +60,33 @@ Then use only the column for this OS:
    the latest instead, and stop and tell me if it has uncommitted changes.
 2. Read README.md and this OS's install script before running anything.
 3. Check which of these are missing, leaving out the ones to skip: Ghostty,
-   Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, and the Meslo and
-   JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install those
-   with the package manager above where possible, otherwise from the official
-   links in the README.
-4. Run the script with its preview option, tell me what would be created or
-   replaced, and wait for my OK before running it for real.
+   Neovim, Oh My Posh, herdr, ccstatusline, LinearMouse, Obsidian, and the Meslo
+   and JetBrainsMono Nerd Fonts. List them and ask which ones I want. Install
+   those with the package manager above where possible, otherwise from the
+   official links in the README.
+4. Install configs only for apps I have or chose in step 3, by passing their
+   names to the script (on Windows, with -Only). On Windows, include
+   "powershell". Preview first, tell me what would be created or replaced, and
+   wait for my OK before running it for real.
    On Windows, if scripts are blocked, ask before running
    "Set-ExecutionPolicy -Scope Process RemoteSigned". If I use both PowerShell
    5.1 and 7, offer to run the script in each.
-5. On macOS and Linux, if my shell doesn't load Oh My Posh yet, show me the line
-   from the README for my shell and which file it goes in, and ask before adding
-   it. On Windows, the script already sets this up.
-6. Ask if I want the Obsidian settings. If so, apply them to all my vaults
-   unless I name just one: have me close Obsidian, preview with the vault option
-   above, and wait for my OK before running it for real. It also downloads
-   missing Obsidian plugins, so tell me which ones.
+5. On macOS and Linux, if I use Oh My Posh and my shell doesn't load it yet, show
+   me the line from the README for my shell and which file it goes in, and ask
+   before adding it. On Windows, the script already sets this up.
+6. If I have or chose Obsidian, ask if I want its settings, and whether to
+   download the missing plugins and theme too (--no-plugins, or -NoPlugins on
+   Windows, skips them). If yes:
+   a. If Obsidian has never been opened here, have me open it and create or open
+      each of my vaults first, so the script can find them.
+   b. Have me close Obsidian completely, including from the menu bar or tray.
+   c. Preview for all my vaults, unless I name just one. Tell me what would be
+      replaced and downloaded in each, and wait for my OK before running it.
+   d. Remind me to allow community plugins the first time I open each vault.
 7. Give me the README steps for VS Code and Android Studio to do by hand.
-8. Run the preview again to confirm everything is unchanged, then tell me what
-   you installed, what you skipped, and where the backups are.
+8. Run the same previews again, including the Obsidian one if I used it, to
+   confirm nothing is left to change. Then tell me what you installed, what you
+   skipped, and where the backups are.
 
 If a script fails, stop and show me the error instead of working around it.
 Don't delete anything, don't use sudo or administrator rights without asking,
