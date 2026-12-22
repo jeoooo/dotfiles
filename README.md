@@ -119,6 +119,55 @@ have only been tested on macOS so far.
 
 ## Updating
 
+### Update with an AI agent
+
+Paste this into Claude Code, or any AI agent that can run terminal commands on
+your computer. To do it yourself, use the commands in the sections below.
+
+```text
+Help me update my dotfiles. The repo is https://github.com/jeoooo/dotfiles and
+my clone should be in "dotfiles" in my home folder.
+
+FIRST, before any other action, check which operating system this is, using
+read-only commands, and tell me. Use install.sh on macOS and Linux, and
+install.ps1 on Windows. If it's WSL, ask which one I mean. If you aren't sure,
+stop and ask.
+
+Then, still without changing any files:
+
+1. If the clone is missing, stop and offer the setup prompt from the README.
+2. Read the Updating section of README.md and this OS's install script.
+3. Run git fetch and git status. Tell me about uncommitted changes, unpushed
+   commits, and anything new on GitHub.
+4. Compare my installed configs with the repo, including my Obsidian vaults. For
+   each difference, show me what changed and which side looks newer, using the
+   content and git history as well as file dates. If you can't tell, say so.
+5. Ask what I want for each one: install the repo's version here, save this
+   computer's version to the repo, or leave it alone.
+
+To install the repo's version:
+- Pull first. If there are uncommitted changes or a conflict, stop and ask.
+- Preview only the configs I chose, and wait for my OK before installing them.
+- Have me close Obsidian completely before changing any vault.
+
+To save this computer's version to the repo:
+- Copy only the configs I chose. Never copy ~/.zshrc, logs, session files, chat
+  history or a .git folder.
+- The repo is public. Check the changes for passwords, tokens, API keys, email
+  addresses, personal paths and work details. Tell me what you find without
+  printing any secret, and leave it out.
+- Show me the full diff, the commit message, and the git name, email and GitHub
+  account you'll use. Wait for my OK before committing, and ask again before
+  pushing.
+
+Finish by checking everything matches, then tell me what changed, what you left
+alone, and where the backups are.
+
+Don't update apps or plugins unless I ask. If something fails, stop and show me
+the error. Don't delete anything, force-push, rewrite git history, or use sudo or
+administrator rights without asking.
+```
+
 ### Get the latest configs
 
 ```sh
