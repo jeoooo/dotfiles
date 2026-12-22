@@ -1,0 +1,22 @@
+<application>
+  <component name="Atom Icon Selections Config">
+    <option name="selectedFileAssociations">
+      <SelectedAssociations>
+        <option name="associationsList">
+          <RegexAssociation>
+            <option name="matcher" value=".*\.(bat|exe|ms|msi|reg|msc)$" />
+            <option name="pattern" value=".*\.(bat|exe|ms|msi|reg|msc)$" />
+            <option name="defaultState" value="false" />
+            <option name="touched" value="true" />
+            <option name="name" value="Windows" />
+            <option name="icon" value="/icons/files/windows.svg" />
+            <option name="iconColor" value="82AAFF" />
+            <option name="folderColor" />
+            <option name="folderIconColor" />
+            <option name="iconPack" />
+          </RegexAssociation>
+        </option>
+      </SelectedAssociations>
+    </option>
+  </component>
+</application>
