@@ -1,0 +1,34 @@
+# Ghostty config
+# Destination: ~/.config/ghostty/config
+#
+# Full reference: `ghostty +show-config --default --docs` or https://ghostty.org/docs/config/reference
+
+# --- Font ---------------------------------------------------------------
+# Set to a Nerd Font if you use oh-my-posh / powerline glyphs.
+font-family = MesloLGS Nerd Font Mono
+font-size = 13
+
+# --- Theme ----------------------------------------------------------------
+# Built-in theme name (see `ghostty +list-themes`), or leave unset and
+# define background/foreground/palette below for a custom theme.
+# theme = Liquid Carbon Transparent
+theme = campbell
+
+# --- Cursor ---------------------------------------------------------------
+cursor-style = bar
+cursor-style-blink = false
+
+# --- Window -----------------------------------------------------------
+window-padding-x = 10
+window-padding-y = 10
+window-decoration = true
+window-show-tab-bar = auto
+confirm-close-surface = false
+
+# --- Shell integration ---------------------------------------------------
+# auto-detects zsh/bash/fish; set explicitly if detection fails
+# shell-integration = detect
+
+# --- Misc -----------------------------------------------------------------
+mouse-hide-while-typing = true
+copy-on-select = true
