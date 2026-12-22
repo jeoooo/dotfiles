@@ -1,7 +1,0 @@
-com.intellij.marketplace
-com.markskelton.one-dark-theme
-Dart
-com.intellij.plugins.vscodekeymap
-com.nasller.CodeGlancePro
-com.mallowigi
-io.flutter

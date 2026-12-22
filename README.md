@@ -214,7 +214,8 @@ details before you commit. In particular:
 
 - **VS Code:** export the profile again from the Profiles editor and replace
   `vscode/jeooo.code-profile`. Leave out **UI State**, which includes chat history.
-- **Android Studio:** copy only the files already in `android-studio`. A full
+- **Android Studio:** zip only the settings folders already in
+  `android-studio.zip` (`options`, `codestyles`, `colors`, `inspection`). A full
   export includes your account email and project paths.
 - **zsh:** keep private settings in `~/.zshrc`, which isn't in this repo.
 
@@ -308,7 +309,7 @@ More: [Nerd Fonts downloads](https://www.nerdfonts.com/font-downloads) ·
 | `powershell` | PowerShell 5.1 / 7 profile | – | – | ✅ | Yes |
 | `obsidian` | [Obsidian](https://obsidian.md) | ✅ | ✅ | ✅ | With `--all-vaults` or `--vault` |
 | `vscode` | VS Code profile | ✅ | ✅ | ✅ | No, import it |
-| `android-studio` | Android Studio | ✅ | ✅ | ✅ | No, copy it |
+| `android-studio.zip` | Android Studio | ✅ | ✅ | ✅ | No, import it |
 
 ### zsh
 
@@ -369,9 +370,11 @@ Server browser path on macOS and Linux.
 
 ### Android Studio
 
-Close Android Studio and copy the folders in `android-studio` into its
-[configuration directory](https://developer.android.com/studio/intro/studio-config).
-Back up that directory first. `installed.txt` lists the plugins.
+In Android Studio, choose **File → Manage IDE Settings → Import Settings** and
+pick `android-studio.zip`. Or unzip it and copy the folders into its
+[configuration directory](https://developer.android.com/studio/intro/studio-config)
+with Android Studio closed. Back up that directory first. `installed.txt` inside
+the zip lists the plugins.
 
 ### Oh My Posh on macOS / Linux
 
@@ -399,4 +402,4 @@ and this repo replaces them.
 | [pwsh-config](https://github.com/jeoooo/pwsh-config) | [`powershell`](powershell), [`oh-my-posh`](oh-my-posh) | – |
 | [jeoooo-lazyvim](https://github.com/jeoooo/jeoooo-lazyvim) | [`nvim`](nvim) | Commit history |
 | herdr-config (private) | [`herdr`](herdr) | – |
-| jeooo-android-studio-settings (private) | [`android-studio`](android-studio) | Full settings export |
+| jeooo-android-studio-settings (private) | [`android-studio.zip`](android-studio.zip) | Full settings export |
